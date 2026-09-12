@@ -46,3 +46,26 @@ df.loc[df["packaging_type"] != "simples", ["volume_value", "volume_unit"]] = Non
 print(df[["volume_weight_raw", "packaging_type", "volume_value", "volume_unit"]].sample(10, random_state=1))
 print("\nQuantas linhas simples ficaram sem valor extraído (deve ser 0):")
 print(((df["packaging_type"] == "simples") & (df["volume_value"].isna())).sum())
+
+# Investigar os nulos de promotional_price, savings e discount_percentage
+colunas_promo = ["promotional_price", "savings", "discount_percentage", "promo_type"]
+print(df[colunas_promo].isna().sum())
+print("\nComo promo_type se relaciona com os nulos de promotional_price:")
+print(df.groupby("promo_type")["promotional_price"].apply(lambda x: x.isna().sum()))
+
+# Casos onde promo_type indica promoção mas promotional_price está nulo
+suspeitos = df[(df["promo_type"] != "none") & (df["promotional_price"].isna())]
+print("Linhas com promo_type != none mas promotional_price nulo:", len(suspeitos))
+print(suspeitos[["promo_type", "regular_price", "promotional_price", "savings", "discount_percentage"]].head(10))
+
+# Casos onde promotional_price existe mas savings está nulo
+inconsistentes = df[df["promotional_price"].notna() & df["savings"].isna()]
+print("\nLinhas com promotional_price preenchido mas savings nulo:", len(inconsistentes))
+print(inconsistentes[["promo_type", "regular_price", "promotional_price", "savings", "discount_percentage"]].head(10))
+
+# 0 em promotional_price não representa preço real (ver ADR 003)
+# Uniformizar como ausência de valor, igual ao resto da base
+df.loc[df["promotional_price"] == 0, "promotional_price"] = None
+
+print("Nulos em promotional_price após conversão:", df["promotional_price"].isna().sum())
+print("(esperado: 10.803 originais + 2.019 zeros = 12.822)")
